@@ -3,8 +3,6 @@ import {
   ArrowLeft,
   ArrowRight,
   ArrowUpRight,
-  Bookmark,
-  BookmarkCheck,
   Check,
   Compass,
   Layers,
@@ -31,8 +29,8 @@ export default function App() {
   const [activeView, setActiveView] = useState<PageView>("home");
   const [selectedCategorySlug, setSelectedCategorySlug] = useState<string>("all");
   const [selectedDesignSlug, setSelectedDesignSlug] = useState<string>(CEILING_DESIGNS[0].slug);
-  const [favouriteSlugs, setFavouriteSlugs] = useState<string[]>([]);
   const [enquiryModalOpen, setEnquiryModalOpen] = useState(false);
+  const [enquiryDesignName, setEnquiryDesignName] = useState<string | undefined>(undefined);
 
   // Sync URL hash for SEO-friendly direct paths
   useEffect(() => {
@@ -82,18 +80,16 @@ export default function App() {
     window.scrollTo(0, 0);
   };
 
-  const toggleFavourite = (slug: string) => {
-    setFavouriteSlugs((prev) =>
-      prev.includes(slug) ? prev.filter((s) => s !== slug) : [...prev, slug],
-    );
-  };
-
-  const addAndEnquire = (slug: string) => {
-    setFavouriteSlugs((prev) => (prev.includes(slug) ? prev : [...prev, slug]));
+  const openGeneralEnquiry = () => {
+    setEnquiryDesignName(undefined);
     setEnquiryModalOpen(true);
   };
 
-  const selectedDesigns = CEILING_DESIGNS.filter((d) => favouriteSlugs.includes(d.slug));
+  const openQuoteForDesign = (designName: string) => {
+    setEnquiryDesignName(designName);
+    setEnquiryModalOpen(true);
+  };
+
   const currentDesign =
     CEILING_DESIGNS.find((d) => d.slug === selectedDesignSlug) || CEILING_DESIGNS[0];
   const [activeGalleryIdx, setActiveGalleryIdx] = useState(0);
@@ -114,8 +110,7 @@ export default function App() {
       <Header
         activeView={activeView}
         onNavigate={(v) => navigate(v)}
-        selectedCount={favouriteSlugs.length}
-        onOpenEnquiryModal={() => setEnquiryModalOpen(true)}
+        onOpenEnquiryModal={openGeneralEnquiry}
       />
 
       <main className="flex-1 pt-16 sm:pt-[70px]">
@@ -156,7 +151,7 @@ export default function App() {
                   <div className="flex flex-wrap items-center gap-3.5">
                     <button
                       type="button"
-                      onClick={() => setEnquiryModalOpen(true)}
+                      onClick={openGeneralEnquiry}
                       className="btn-gold-cta px-6 sm:px-7 py-3.5 text-sm font-bold"
                     >
                       <span>Request an Enquiry</span>
@@ -227,7 +222,7 @@ export default function App() {
               </div>
             </section>
 
-            {/* Featured Ceiling Inspiration (with Multi-Select Favourite Toggle) */}
+            {/* Featured Ceiling Inspiration */}
             <section className="py-16 sm:py-22 bg-[#F3ECDD]/50 border-y border-[#E3D9C6]">
               <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                 <div className="max-w-2xl mb-10">
@@ -238,24 +233,19 @@ export default function App() {
                     Featured Ceiling Inspiration
                   </h2>
                   <p className="text-sm sm:text-base text-[#6B5F6B]">
-                    Select one or multiple sample designs below to add them automatically to your
-                    site-visit enquiry list.
+                    Browse curated ceiling directions and request a site-visit consultation or
+                    quotation.
                   </p>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                  {CEILING_DESIGNS.slice(0, 3).map((design) => {
-                    const isSaved = favouriteSlugs.includes(design.slug);
-                    return (
-                      <DesignCard
-                        key={design.slug}
-                        design={design}
-                        isSaved={isSaved}
-                        onToggleSave={() => toggleFavourite(design.slug)}
-                        onOpenDetail={() => navigate("detail", design.slug)}
-                      />
-                    );
-                  })}
+                  {CEILING_DESIGNS.slice(0, 3).map((design) => (
+                    <DesignCard
+                      key={design.slug}
+                      design={design}
+                      onOpenDetail={() => navigate("detail", design.slug)}
+                    />
+                  ))}
                 </div>
               </div>
             </section>
@@ -299,7 +289,7 @@ export default function App() {
                   <ol className="space-y-3 text-sm text-[#FFFDE8]/85">
                     {[
                       "Explore Ceiling Designs and lighting inspiration directions",
-                      "Select one or multiple favourite ceiling styles",
+                      "Discover ceiling profiles suited to your room proportions",
                       "Submit your enquiry with location and requirements",
                       "Connect with our team and arrange a site visit",
                       "Receive a customised ceiling quotation based on site review",
@@ -338,10 +328,7 @@ export default function App() {
 
             {/* Final Inline Enquiry Section */}
             <section className="py-16 sm:py-22 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-              <EnquiryForm
-                selectedDesigns={selectedDesigns}
-                onRemoveDesign={(slug) => toggleFavourite(slug)}
-              />
+              <EnquiryForm />
             </section>
           </>
         )}
@@ -364,7 +351,7 @@ export default function App() {
               <p className="text-sm sm:text-base text-[#6B5F6B] max-w-2xl">
                 {activeCategoryObj
                   ? activeCategoryObj.summary
-                  : "Browse proposed ceiling design directions. Select multiple favourites to include them in your enquiry."}
+                  : "Browse proposed ceiling design directions and request a tailored quotation."}
               </p>
               <div className="mt-3 inline-block px-3 py-1 rounded-full bg-[#EFE6EE] text-[#664465] text-[11px] font-semibold">
                 Illustrative Inspiration Catalogue &bull; Final Specifications Confirmed During Site Visit
@@ -406,8 +393,6 @@ export default function App() {
                 <DesignCard
                   key={design.slug}
                   design={design}
-                  isSaved={favouriteSlugs.includes(design.slug)}
-                  onToggleSave={() => toggleFavourite(design.slug)}
                   onOpenDetail={() => navigate("detail", design.slug)}
                 />
               ))}
@@ -497,33 +482,11 @@ export default function App() {
                   <div className="flex flex-col gap-3">
                     <button
                       type="button"
-                      onClick={() => addAndEnquire(currentDesign.slug)}
+                      onClick={() => openQuoteForDesign(currentDesign.name)}
                       className="btn-plum w-full py-3.5 text-sm"
                     >
                       <span>Request a Quote for This Design</span>
                       <ArrowUpRight className="w-4 h-4" />
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => toggleFavourite(currentDesign.slug)}
-                      className={`w-full py-3 rounded-full border text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer ${
-                        favouriteSlugs.includes(currentDesign.slug)
-                          ? "bg-[#EFE6EE] border-[#664465] text-[#664465]"
-                          : "bg-white border-[#E3D9C6] text-[#2B2230]"
-                      }`}
-                    >
-                      {favouriteSlugs.includes(currentDesign.slug) ? (
-                        <>
-                          <BookmarkCheck className="w-4 h-4" />
-                          <span>Saved in Enquiry List</span>
-                        </>
-                      ) : (
-                        <>
-                          <Bookmark className="w-4 h-4" />
-                          <span>Add to Enquiry List</span>
-                        </>
-                      )}
                     </button>
                   </div>
                 </div>
@@ -542,8 +505,6 @@ export default function App() {
                     <DesignCard
                       key={rel.slug}
                       design={rel}
-                      isSaved={favouriteSlugs.includes(rel.slug)}
-                      onToggleSave={() => toggleFavourite(rel.slug)}
                       onOpenDetail={() => navigate("detail", rel.slug)}
                     />
                   ))}
@@ -600,8 +561,6 @@ export default function App() {
               </h1>
             </div>
             <EnquiryForm
-              selectedDesigns={selectedDesigns}
-              onRemoveDesign={(slug) => toggleFavourite(slug)}
               activeCategoryLabel={activeCategoryObj?.name || "Ceiling Design"}
             />
           </section>
@@ -612,7 +571,7 @@ export default function App() {
 
       <Footer onNavigate={(v) => navigate(v)} />
 
-      {/* Multi-Select Enquiry Modal */}
+      {/* Enquiry Modal */}
       {enquiryModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/55 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
           <div className="relative w-full max-w-2xl my-8">
@@ -625,8 +584,7 @@ export default function App() {
               <X className="w-4 h-4" />
             </button>
             <EnquiryForm
-              selectedDesigns={selectedDesigns}
-              onRemoveDesign={(slug) => toggleFavourite(slug)}
+              focusDesignName={enquiryDesignName}
               activeCategoryLabel={activeCategoryObj?.name || "Ceiling Design"}
             />
           </div>
@@ -638,13 +596,9 @@ export default function App() {
 
 function DesignCard({
   design,
-  isSaved,
-  onToggleSave,
   onOpenDetail,
 }: {
   design: CeilingDesignConcept;
-  isSaved: boolean;
-  onToggleSave: () => void;
   onOpenDetail: () => void;
 }) {
   return (
@@ -684,20 +638,7 @@ function DesignCard({
         </div>
       </div>
 
-      <div className="px-5 pb-5 pt-3 border-t border-[#E3D9C6]/70 flex items-center justify-between gap-2">
-        <button
-          type="button"
-          onClick={onToggleSave}
-          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold cursor-pointer transition-colors ${
-            isSaved
-              ? "bg-[#664465] text-white"
-              : "bg-[#F3ECDD] text-[#2B2230] hover:bg-[#EFE6EE]"
-          }`}
-        >
-          {isSaved ? <BookmarkCheck className="w-3.5 h-3.5" /> : <Bookmark className="w-3.5 h-3.5" />}
-          <span>{isSaved ? "Selected" : "Select"}</span>
-        </button>
-
+      <div className="px-5 pb-5 pt-3 border-t border-[#E3D9C6]/70 flex items-center justify-end gap-2">
         <button
           type="button"
           onClick={onOpenDetail}
